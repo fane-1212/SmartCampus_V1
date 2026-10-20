@@ -31,6 +31,13 @@ pipeline {
                 bat 'java -jar target\\smartcampus-ci-1.0-SNAPSHOT.jar'
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                bat 'docker version'
+                bat 'docker build -t faneabd/smartcampus-ci:1.0 .'
+            }
+        }
     }
 
     post {

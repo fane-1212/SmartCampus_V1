@@ -48,7 +48,7 @@ pipeline {
                         passwordVariable: 'DOCKERHUB_TOKEN'
                     )]) {
                         try {
-                            powershell(script: '$env:DOCKERHUB_TOKEN | docker login --username $env:DOCKERHUB_USERNAME --password-stdin')
+                            bat 'echo %%DOCKERHUB_TOKEN%% | docker login --username %%DOCKERHUB_USERNAME%% --password-stdin'
                             bat 'docker push fane1212/smartcampus-ci:1.0'
                         } finally {
                             bat(returnStatus: true, script: 'docker logout')
@@ -57,9 +57,8 @@ pipeline {
                 }
             }
         }
-    }
-
-    post {
+    
+post {
         always {
             junit testResults: 'target/surefire-reports/*.xml',
                   allowEmptyResults: true
@@ -71,3 +70,4 @@ pipeline {
         }
     }
 }
+

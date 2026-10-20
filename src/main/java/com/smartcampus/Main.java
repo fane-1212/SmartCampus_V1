@@ -11,4 +11,5 @@ public class Main {
             + (result ? "VALID" : "INVALID")
         );
     }
-}
+} 
+// Test du webhook Jenkins Maven

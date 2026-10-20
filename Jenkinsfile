@@ -16,7 +16,7 @@ pipeline {
 
         stage('Build') {
             steps {
-                bat 'mvn -B -DskipTests package'
+                bat 'mvn -B -DskipTests clean package'
             }
         }
 
@@ -24,6 +24,24 @@ pipeline {
             steps {
                 bat 'mvn -B test'
             }
+        }
+
+        stage('Run JAR') {
+            steps {
+                bat 'java -jar target\\smartcampus-ci-1.0-SNAPSHOT.jar'
+            }
+        }
+    }
+
+    post {
+        always {
+            junit testResults: 'target/surefire-reports/*.xml',
+                  allowEmptyResults: true
+        }
+
+        success {
+            archiveArtifacts artifacts: 'target/*.jar',
+                             fingerprint: true
         }
     }
 }

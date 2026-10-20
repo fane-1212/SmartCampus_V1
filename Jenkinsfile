@@ -39,7 +39,7 @@ pipeline {
             }
         }
 
-        stage('Docker Push') {
+                stage('Docker Push') {
             steps {
                 script {
                     withCredentials([usernamePassword(
@@ -48,7 +48,7 @@ pipeline {
                         passwordVariable: 'DOCKERHUB_TOKEN'
                     )]) {
                         try {
-                            powershell(script: '$env:DOCKERHUB_TOKEN | docker login --username $env:DOCKERHUB_USERNAME --password-stdin')
+                            bat 'docker login --username %DOCKERHUB_USERNAME% --password %DOCKERHUB_TOKEN%'
                             bat 'docker push fane1212/smartcampus-ci:1.0'
                         } finally {
                             bat(returnStatus: true, script: 'docker logout')
@@ -57,7 +57,6 @@ pipeline {
                 }
             }
         }
-    }
 
     post {
         always {

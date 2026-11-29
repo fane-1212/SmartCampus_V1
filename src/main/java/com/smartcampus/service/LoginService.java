@@ -86,6 +86,22 @@ public class LoginService {
         return users.containsKey(normalizeEmail(email));
     }
 
+    /** SC-17 : définit un nouveau mot de passe (appelé après validation du jeton de réinitialisation). */
+    public OperationResult resetPassword(String email, String newPassword) {
+        String normalized = normalizeEmail(email);
+        UserAccount account = users.get(normalized);
+        if (account == null) {
+            return OperationResult.invalid("Compte introuvable.");
+        }
+        OperationResult passwordCheck = checkPasswordPolicy(newPassword);
+        if (!passwordCheck.success()) {
+            return passwordCheck;
+        }
+        users.put(normalized, new UserAccount(newPassword, account.role()));
+        failedAttempts.remove(normalized);
+        return OperationResult.ok("Mot de passe mis à jour.");
+    }
+
     private static OperationResult checkPasswordPolicy(String password) {
         if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
             return OperationResult.invalid(

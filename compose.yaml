@@ -29,7 +29,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/smartcampus
       SPRING_DATASOURCE_USERNAME: smartcampus
       SPRING_DATASOURCE_PASSWORD: smartcampus
-      SMARTCAMPUS_JWT_SECRET: change-me-docker-dev
+      SMARTCAMPUS_JWT_SECRET: change-me-docker-dev-secret-32ch
     volumes:
       - api-logs:/app/logs
     depends_on:

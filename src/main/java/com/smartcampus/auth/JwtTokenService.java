@@ -20,8 +20,8 @@ public class JwtTokenService {
     public JwtTokenService(
             @Value("${smartcampus.auth.jwt-secret}") String secret,
             @Value("${smartcampus.auth.jwt-ttl-seconds:3600}") long ttlSeconds) {
-        if (secret == null || secret.length() < 16) {
-            throw new IllegalArgumentException("JWT secret too short");
+        if (secret == null || secret.length() < 32) {
+            throw new IllegalArgumentException("JWT secret must be at least 32 characters");
         }
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.ttlSeconds = ttlSeconds;

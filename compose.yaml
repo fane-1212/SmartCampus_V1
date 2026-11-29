@@ -29,7 +29,7 @@ services:
       SMARTCAMPUS_DB_URL: jdbc:postgresql://postgres:5432/smartcampus
       SMARTCAMPUS_DB_USER: smartcampus
       SMARTCAMPUS_DB_PASSWORD: smartcampus
-      SMARTCAMPUS_JWT_SECRET: change-me-docker-dev
+      SMARTCAMPUS_JWT_SECRET: change-me-docker-dev-secret-32ch
     volumes:
       - api-logs:/app/logs
     depends_on:

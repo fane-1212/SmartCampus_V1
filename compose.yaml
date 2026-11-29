@@ -26,9 +26,9 @@ services:
       - "8080:8080"
     environment:
       SERVER_PORT: "8080"
-      SMARTCAMPUS_DB_URL: jdbc:postgresql://postgres:5432/smartcampus
-      SMARTCAMPUS_DB_USER: smartcampus
-      SMARTCAMPUS_DB_PASSWORD: smartcampus
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/smartcampus
+      SPRING_DATASOURCE_USERNAME: smartcampus
+      SPRING_DATASOURCE_PASSWORD: smartcampus
       SMARTCAMPUS_JWT_SECRET: change-me-docker-dev
     volumes:
       - api-logs:/app/logs

@@ -1,12 +1,21 @@
 package com.smartcampus.service;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * Service de connexion (AUTH). Complété par SC-11 ; tests dans SC-14.
  */
 public class LoginService {
+
+    /** Domaine institutionnel accepté pour la création de compte (SC-15). */
+    public static final String INSTITUTIONAL_DOMAIN = "@ensa.ma";
+    public static final int MIN_PASSWORD_LENGTH = 8;
+
+    private static final Pattern INSTITUTIONAL_EMAIL =
+            Pattern.compile("^[a-z0-9._%+-]+@ensa\\.ma$");
 
     private final Map<String, UserAccount> users = new ConcurrentHashMap<>();
     private final Map<String, Integer> failedAttempts = new ConcurrentHashMap<>();
@@ -52,6 +61,43 @@ public class LoginService {
         return LoginResult.failure("E-mail ou mot de passe incorrect.");
     }
 
+    /** SC-15 : création d'un compte avec une adresse e-mail institutionnelle. */
+    public OperationResult register(String email, String password) {
+        String normalized = normalizeEmail(email);
+        if (normalized.isEmpty()) {
+            return OperationResult.invalid("L'e-mail est obligatoire.");
+        }
+        if (!INSTITUTIONAL_EMAIL.matcher(normalized).matches()) {
+            return OperationResult.invalid(
+                    "Seule une adresse e-mail institutionnelle (" + INSTITUTIONAL_DOMAIN + ") est acceptée.");
+        }
+        OperationResult passwordCheck = checkPasswordPolicy(password);
+        if (!passwordCheck.success()) {
+            return passwordCheck;
+        }
+        UserAccount created = users.putIfAbsent(normalized, new UserAccount(password, "ETUDIANT"));
+        if (created != null) {
+            return OperationResult.conflict("Un compte existe déjà avec cet e-mail.");
+        }
+        return OperationResult.ok("Compte créé avec succès.");
+    }
+
+    public boolean userExists(String email) {
+        return users.containsKey(normalizeEmail(email));
+    }
+
+    private static OperationResult checkPasswordPolicy(String password) {
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
+            return OperationResult.invalid(
+                    "Le mot de passe doit contenir au moins " + MIN_PASSWORD_LENGTH + " caractères.");
+        }
+        return OperationResult.ok(null);
+    }
+
+    private static String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
     public int getFailedAttempts(String email) {
         return failedAttempts.getOrDefault(email, 0);
     }
@@ -65,6 +111,26 @@ public class LoginService {
 
         public static LoginResult failure(String message) {
             return new LoginResult(false, message, null);
+        }
+    }
+
+    public enum Outcome { OK, INVALID, CONFLICT }
+
+    public record OperationResult(Outcome outcome, String message) {
+        public static OperationResult ok(String message) {
+            return new OperationResult(Outcome.OK, message);
+        }
+
+        public static OperationResult invalid(String message) {
+            return new OperationResult(Outcome.INVALID, message);
+        }
+
+        public static OperationResult conflict(String message) {
+            return new OperationResult(Outcome.CONFLICT, message);
+        }
+
+        public boolean success() {
+            return outcome == Outcome.OK;
         }
     }
 }

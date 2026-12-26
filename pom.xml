@@ -73,7 +73,31 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>frontend</directory>
+                <targetPath>static</targetPath>
+                <includes>
+                    <include>*.html</include>
+                    <include>*.js</include>
+                    <include>assets/**</include>
+                </includes>
+                <excludes><exclude>assets/js/api-config.js</exclude></excludes>
+            </resource>
+        </resources>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals><goal>integration-test</goal><goal>verify</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
@@ -81,3 +105,4 @@
         </plugins>
     </build>
 </project>
+

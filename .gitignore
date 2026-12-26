@@ -16,3 +16,8 @@ tfplan*
 *.tfvars
 *.tfvars.json
 crash.log
+
+
+.env.demo
+.vault_pass
+**/inventaire/hosts.ini

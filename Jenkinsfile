@@ -3,7 +3,7 @@ pipeline {
   options { skipDefaultCheckout(true); disableConcurrentBuilds() }
   parameters {
     booleanParam(name: 'MINIKUBE', defaultValue: false, description: 'Déployer sur le profil minikube local')
-    booleanParam(name: 'TP7', defaultValue: false, description: 'Agent Linux local avec Terraform, Ansible et identifiants')
+    booleanParam(name: 'TP7', defaultValue: false, description: 'Terraform et Ansible (Linux ou Windows avec Ubuntu WSL)')
   }
   stages {
     stage('Checkout') { steps { checkout scm } }
@@ -37,9 +37,11 @@ pipeline {
     stage('Infrastructure Terraform') {
       when { expression { params.TP7 } }
       steps {
-        script { if (!isUnix()) { error('TP7 nécessite un agent Linux local') } }
         withCredentials([sshUserPrivateKey(credentialsId: 'smartcampus-ssh', keyFileVariable: 'SC_KEY')]) {
-          sh 'bash ops/provision.sh'
+          script {
+            if (isUnix()) { sh 'bash ops/provision.sh' }
+            else { bat '"C:/Program Files/Git/bin/bash.exe" --noprofile --norc ops/provision.sh' }
+          }
         }
       }
     }
@@ -48,16 +50,15 @@ pipeline {
       steps {
         withCredentials([sshUserPrivateKey(credentialsId: 'smartcampus-ssh', keyFileVariable: 'ANSIBLE_PRIVATE_KEY_FILE'),
                          file(credentialsId: 'vault-pass', variable: 'ANSIBLE_VAULT_PASSWORD_FILE')]) {
-          dir('infra/tp7/ansible') {
-            sh '''
-              set -eu
-              ansible-inventory --graph
-              ansible all -m ping
-              ansible-playbook site.yml --syntax-check
-              ansible-lint site.yml
-              ansible-playbook site.yml -e campus_proxy=true
-              for port in 8081 8082; do curl -fsS --retry 8 --retry-all-errors http://127.0.0.1:$port/api/health; done
-            '''
+          script {
+            if (isUnix()) { sh 'bash ops/configure.sh' }
+            else {
+              bat '''
+                @echo off
+                set "WSLENV=ANSIBLE_PRIVATE_KEY_FILE/p:ANSIBLE_VAULT_PASSWORD_FILE/p:%WSLENV%"
+                wsl.exe -d Ubuntu -- bash ops/configure.sh
+              '''
+            }
           }
         }
       }

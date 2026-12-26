@@ -15,13 +15,11 @@ import java.util.regex.Pattern;
 @Service
 public class RoomService {
 
-  private org.springframework.jdbc.core.JdbcTemplate sharedDb;
 
   @org.springframework.beans.factory.annotation.Autowired
   void configureStorage(org.springframework.jdbc.core.JdbcTemplate db,
       @org.springframework.beans.factory.annotation.Value("${campus.persistent:false}") boolean enabled) {
     if (!enabled) return;
-    sharedDb = db;
     rooms = new com.smartcampus.persistence.CampusMap<>(db, "room", Room.class);
     
   }

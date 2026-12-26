@@ -1,1 +1,36 @@
-# SmartCampus
+# SmartCampus · branche de validation
+
+Cette version sert les pages et les API depuis le même JAR. Deux conteneurs Compose suffisent (Spring Boot et PostgreSQL). Les identifiants du catalogue de démonstration sont publics. Utiliser uniquement sur un poste de laboratoire avec des données fictives.
+
+## Démonstration Windows
+
+Ouvrir Docker Desktop en mode conteneurs Linux. Depuis PowerShell, dans le dossier du projet, lancer les commandes séparément.
+
+1. `powershell -NoProfile -File .\ops\verify.ps1` lance Maven et Java 17 dans Docker et vérifie les classes Test et IT. Attendre BUILD SUCCESS et vérifier les nombres de tests. Internet est nécessaire au premier lancement.
+2. `powershell -NoProfile -File .\ops\demo.ps1` construit le JAR dans Docker, initialise .env.demo si absent, attend la base puis la santé de l’API et ouvre http://127.0.0.1:8090/index.html. Garder .env.demo local pour les prochains démarrages. Le lancement seul ne valide pas les tests.
+3. `docker compose -p campusdemo --env-file .env.demo ps` doit afficher deux services sains. En cas d’échec, consulter `docker compose -p campusdemo --env-file .env.demo logs --tail 80 api`.
+4. Se connecter avec un compte étudiant du catalogue, réserver une salle libre, puis redemander le même créneau. Vérifier le refus du doublon et la visibilité de la demande côté admin dans une fenêtre privée. Valider et actualiser côté étudiant.
+5. `docker compose -p campusdemo --env-file .env.demo restart api` puis vérifier à nouveau la réservation après démarrage. La commande `docker compose -p campusdemo --env-file .env.demo stop` arrête la démo sans supprimer les données. Ne pas supprimer le volume ni le fichier .env.demo.
+
+Sur Linux, `bash ops/smoke.sh` exécute le parcours API et le contrôle de persistance sur un projet jetable indépendant (Docker Compose récent, Python 3, OpenSSL, port 18090). Il supprime uniquement ses propres volumes à la sortie.
+
+## Ce qui est conservé
+
+Avec CAMPUS_PERSISTENT=true, les comptes, compteurs d’échecs, salles et réservations sont partagés via la table PostgreSQL campus_records (une ligne JSON par objet). Les comptes de démonstration sont initialisés une fois par base. Les anciennes données en mémoire et la table JPA users ne sont pas migrées. Les notifications, l’audit et les codes de récupération restent locaux à chaque instance. Sans ce mode, les tests et le lancement Maven local utilisent des données en mémoire.
+
+## Jenkins
+
+Configurer un job Pipeline depuis SCM sur la branche d’intégration. Le Jenkinsfile demande Java 17+, Maven et Docker sur l’agent. Lancer une première fois sans options. Les rapports Surefire et Failsafe et le JAR sont publiés. Le premier lancement rend les paramètres disponibles. Les options suivantes nécessitent un poste de labo dédié.
+
+- MINIKUBE utilise Bash, OpenSSL, Git, kubectl et Minikube démarré sur le même agent. Voir k8s/README-TP5.md.
+- TP7 nécessite un agent Linux local persistant, la même instance Docker que le projet campusdemo en marche, Bash, SSH, Python 3, curl, Terraform, Ansible et ansible-lint. Créer dans Jenkins les identifiants smartcampus-ssh (clé SSH privée sans phrase de passe, utilisateur deploy) et vault-pass (fichier du mot de passe correspondant au Vault chiffré de l’équipe). Aucun secret privé dans Git. Utiliser un job de confiance, sans exécution de PR externes avec ces identifiants.
+- Terraform crée deux nœuds Ubuntu locaux, exporte hosts.ini vers infra/tp7/ansible et conserve son état dans ~/.smartcampus-lab. Toute suppression prévue bloque le script avant apply. Ansible installe Nginx et relaie les requêtes vers le service api de campusdemo sur les ports 8081 et 8082. SSH utilise 2221 et 2222. Libérer ces ports du TP6 avant de lancer. Vérifier les empreintes SSH en cas de changement de serveur. Relancer pour contrôler changed=0.
+- Le TP6 initial reste dans infra/terraform. Les fichiers du TP7 sont adaptés des contributions des PR 46, 47 et 48. Leur historique de revue reste distinct.
+
+## Soutenance de dix minutes
+
+1. Yousra (1 min) présente le besoin, le ticket Jira et la branche.
+2. Samira (3 min) montre la réservation, le conflit et la validation côté administration.
+3. Fané (2 min) montre PostgreSQL, la reprise et les résultats des tests.
+4. Yousra (3 min) explique les étapes Jenkins et montre le déploiement effectivement vérifié. Distinguer les trois Pods Kubernetes des deux nœuds Terraform.
+5. Équipe (1 min) présente les limites. Ne présenter comme exécutés que les contrôles réellement réussis et conserver les captures de secours.

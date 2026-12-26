@@ -113,7 +113,7 @@ public class LoginService {
         if (account == null) {
             return OperationResult.invalid("Compte introuvable.");
         }
-        if (!HASH.matches(currentPassword, account.password())) {
+        if (currentPassword == null || !HASH.matches(currentPassword, account.password())) {
             return OperationResult.invalid("Mot de passe actuel incorrect.");
         }
         OperationResult check = checkPasswordPolicy(newPassword);

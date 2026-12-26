@@ -77,7 +77,15 @@ public class BookingController {
     if (c == null) return unauthorized();
     if (c.role() != com.smartcampus.auth.UserRole.PROFESSEUR) return forbidden();
     audit.log("COURSES_VIEW", c.email(), "Réservations confirmées");
-    return ResponseEntity.ok(bookingService.courseStats(c.email()));
+    var sessions = bookingService.lessons("",c.email(),c.role());
+    var now = java.time.LocalDateTime.now();
+    long minutes = 0, upcoming = 0;
+    for(var session:sessions) {
+      var start=java.time.LocalDateTime.parse(session.get("start"));
+      if(start.isAfter(now)) upcoming++;
+      minutes+=java.time.Duration.between(start,java.time.LocalDateTime.parse(session.get("end"))).toMinutes();
+    }
+    return ResponseEntity.ok(Map.of("count",sessions.size(),"minutes",minutes,"upcoming",upcoming));
   }
 
   @org.springframework.web.bind.annotation.PutMapping("/{id}")

@@ -95,9 +95,10 @@
         const host = document.getElementById("editModalHost");
         host.innerHTML = `<div class="modal-backdrop" id="modalBg">
           <div class="modal-card" role="dialog" aria-labelledby="editTitle">
-            <h3 id="editTitle">Modifier la reservation</h3>
+            <h3 id="editTitle">Modifier la réservation</h3>
             <p class="muted">${escapeHtml(booking.roomId)} · ${bookingStatusLabel(booking.status)}</p>
             <label>Debut</label>
+            <p class="muted">${booking.recurring ? "Seule cette occurrence sera modifiée. " : ""}${role === "ETUDIANT" ? "La modification sera soumise à validation." : ""}</p>
             <input id="editStart" type="datetime-local" />
             <label>Fin</label>
             <input id="editEnd" type="datetime-local" />
@@ -156,7 +157,7 @@
           .map((b) => {
             const showApprove =
               canApprove && b.status === "PENDING" && (b.userEmail || "").toLowerCase() !== getEmail().toLowerCase();
-            const canEdit = b.status !== "CANCELLED" && b.status !== "PENDING";
+            const canEdit = b.status !== "CANCELLED" && new Date(b.start) > new Date() && (["ADMIN","PERSONNEL"].includes(role) || b.userEmail?.toLowerCase() === getEmail().toLowerCase());
             return `<div class="room-card" style="margin-bottom:10px">
             <strong>${escapeHtml(b.roomId)}</strong>
             <span class="tag ${bookingStatusClass(b.status)}">${bookingStatusLabel(b.status)}</span>

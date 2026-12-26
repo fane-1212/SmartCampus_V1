@@ -62,6 +62,23 @@ public class NotificationService {
     return out;
   }
 
+  @org.springframework.transaction.annotation.Transactional
+  public void markRead(String email) {
+    String key = email.toLowerCase(java.util.Locale.ROOT);
+    if (db == null) {
+      items.replaceAll(n -> n.userEmail().equals(key) ? readCopy(n) : n);
+      return;
+    }
+    var box = inbox(key);
+    for (var entry : box.entrySet()) {
+      if (!entry.getValue().read()) box.put(entry.getKey(), readCopy(entry.getValue()));
+    }
+  }
+
+  private Notification readCopy(Notification n) {
+    return new Notification(n.userEmail(), n.subject(), n.body(), n.at(), true);
+  }
+
   public int countForUser(String email) {
     return forUser(email).size();
   }

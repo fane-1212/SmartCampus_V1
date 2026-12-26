@@ -242,7 +242,9 @@ const NAV_BY_ROLE = {
 
 function navItems() {
   const role = getRole();
-  const list = NAV_BY_ROLE[role] || NAV_BY_ROLE.ETUDIANT;
+  const list = [...(NAV_BY_ROLE[role] || NAV_BY_ROLE.ETUDIANT)];
+  list.splice(1,0,{id:"school",href:"school.html",label:"Cours et planning",icon:"calendar-days"});
+  if(role==="ADMIN") list.splice(2,0,{id:"enrol",href:"enrol.html",label:"Scolarité",icon:"graduation-cap"});
   const unread = window.__scNotifUnread || 0;
   return list.map((it) => {
     if (it.id !== "notif") return it;
@@ -284,8 +286,7 @@ function renderSidebar(activeId) {
   return (
     '<aside class="sc-sidebar">' +
     '<a class="sc-brand" href="dashboard.html">' +
-    '<span class="sc-logo-mark"></span>' +
-    '<span class="sc-logo-text">Smart<span>Campus</span></span></a>' +
+    '<img src="assets/images/ensa.webp" width="146" height="82" style="object-fit:contain;margin:auto" alt="ENSA Khouribga · SmartCampus"></a>' +
     '<div class="sc-profile">' +
     '<span class="sc-avatar">' +
     escapeHtml(userInitials(email)) +

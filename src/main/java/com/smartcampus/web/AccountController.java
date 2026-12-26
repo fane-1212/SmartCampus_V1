@@ -29,12 +29,8 @@ public class AccountController {
 
   @PostMapping("/register")
   public ResponseEntity<?> register(@RequestBody RegisterRequest body) {
-    LoginService.OperationResult result = loginService.register(body.email(), body.password());
-    return switch (result.outcome()) {
-      case OK -> ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", result.message()));
-      case CONFLICT -> ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", result.message()));
-      case INVALID -> ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", result.message()));
-    };
+    return ResponseEntity.status(403).body(Map.of("message",
+        "Les comptes sont attribués par la scolarité. Utilisez le formulaire de demande d’accès."));
   }
 
   @org.springframework.beans.factory.annotation.Autowired private JwtAuth jwt;

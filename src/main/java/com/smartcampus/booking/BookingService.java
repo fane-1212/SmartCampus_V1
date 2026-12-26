@@ -27,6 +27,7 @@ public class BookingService {
       @org.springframework.beans.factory.annotation.Value("${campus.persistent:false}") boolean enabled) {
     if (!enabled) return;
     sharedDb = db;
+    timetable = new com.smartcampus.persistence.CampusMap<>(db,"school-session",Lesson.class);
     store = new com.smartcampus.persistence.CampusMap<>(db, "booking", Reservation.class);
     
   }
@@ -41,7 +42,49 @@ public class BookingService {
     this.loginService = loginService;
   }
 
+  public record Lesson(String group,String module,String teacher,String type) {}
+  private Map<String,Lesson> timetable = new ConcurrentHashMap<>();
+
+  public List<Map<String,String>> lessons(String group,String email,UserRole role) {
+    List<Map<String,String>> out=new ArrayList<>();
+    timetable.forEach((id,l)->{
+      if(role==UserRole.ETUDIANT && !group.equals(l.group())) return;
+      Reservation r=store.get(id);
+      if(r==null || !"CONFIRMED".equals(r.status()) ||
+          (role==UserRole.PROFESSEUR && !email.equalsIgnoreCase(r.userEmail()))) return;
+      out.add(Map.of("id",id,"group",l.group(),"module",l.module(),"type",l.type(),
+          "teacher",l.teacher(),"start",r.start(),"end",r.end(),"room",r.roomId()));
+    });
+    out.sort(java.util.Comparator.comparing(row->row.get("start")));
+    return out;
+  }
+
+  private boolean busy(String group,String email,LocalDateTime from,LocalDateTime to,String exclude) {
+    for(var r:store.values()) {
+      if(r.id().equals(exclude) || "CANCELLED".equals(r.status())) continue;
+      Lesson l=timetable.get(r.id());
+      if((r.userEmail().equalsIgnoreCase(email) || (l!=null && group.equals(l.group())))
+          && from.isBefore(parse(r.end())) && to.isAfter(parse(r.start()))) return true;
+    }
+    return false;
+  }
+
+  @org.springframework.transaction.annotation.Transactional
+  public synchronized Result schedule(Programme.Module module,String type,String room,String start,String end) {
+    if(sharedDb!=null) sharedDb.execute("select pg_advisory_xact_lock(703)");
+    var from=parse(start); var to=parse(end);
+    if(from==null || to==null || !from.isAfter(LocalDateTime.now()) || !to.isAfter(from)
+        || !from.toLocalDate().equals(to.toLocalDate()) || room==null ||
+        !roomService.findById(room).map(x->x.available()).orElse(false))
+      return Result.bad("Choisissez une salle ouverte et un créneau futur sur une même journée.");
+    if(busy(module.group(),module.email(),from,to,"")) return Result.conflict("Promotion ou enseignant déjà occupé.");
+    Result result=create(module.email(),UserRole.PROFESSEUR,room,start,end,false,null);
+    if(result.success()) timetable.put(result.data().get(0).id(),new Lesson(module.group(),module.name(),module.teacher(),type));
+    return result;
+  }
+
   public void clearAll() {
+    timetable.clear();
     store.clear();
   }
 
@@ -213,6 +256,9 @@ public class BookingService {
       return Result.bad("Choisissez un créneau futur avec une fin après le début.");
     if (!r.roomId().equalsIgnoreCase(roomId) || !roomService.findById(r.roomId()).map(x -> x.available()).orElse(false))
       return Result.bad("La salle initiale doit être disponible.");
+    Lesson lesson=timetable.get(id);
+    if(lesson!=null && (!from.toLocalDate().equals(to.toLocalDate()) || busy(lesson.group(),r.userEmail(),from,to,id)))
+      return Result.conflict("Promotion ou enseignant indisponible sur ce créneau.");
     if (hasOverlap(r.roomId(), from, to, id)) return Result.conflict("Ce créneau est déjà réservé.");
     String status = role == UserRole.ETUDIANT ? "PENDING" : r.status();
     Reservation updated = new Reservation(id, r.roomId(), r.userEmail(), from.toString(), to.toString(),

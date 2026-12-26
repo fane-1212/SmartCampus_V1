@@ -30,7 +30,7 @@ pipeline {
       steps {
         script {
           if (isUnix()) { sh 'bash ops/minikube.sh' }
-          else { bat 'bash ops/minikube.sh' }
+          else { bat '"C:/Program Files/Git/bin/bash.exe" --noprofile --norc ops/minikube.sh' }
         }
       }
     }

@@ -195,6 +195,7 @@ public class AdminController {
       return ResponseEntity.badRequest().body(Map.of("message", result.message()));
     }
     audit.log("ROLE_CHANGE", claims.email(), email + " -> " + body.get("role"));
+    notifications.notify(email, "Changement de rôle", "Votre rôle a été modifié en " + body.get("role") + ".");
     return ResponseEntity.ok(Map.of("message", result.message()));
   }
 
@@ -204,7 +205,7 @@ public class AdminController {
     if (claims == null) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Authentification requise."));
     }
-    if (!roleAccess.canAccess(claims.role(), "personnel") && !roleAccess.canAccess(claims.role(), "admin") || loginService.isLocked(claims.email()) || !"ADMIN".equals(loginService.findRole(claims.email()))) {
+    if (!roleAccess.canAccess(claims.role(), "personnel") && !roleAccess.canAccess(claims.role(), "admin") || loginService.isLocked(claims.email())) {
       return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Acces refuse."));
     }
     return ResponseEntity.ok(bookingService.occupancyStats());

@@ -396,4 +396,20 @@ public class BookingService {
       return new Result(false, false, true, msg, List.of());
     }
   }
+
+  // SC-58 : liste d'attente
+  private final java.util.Map<String, java.util.List<String>> waitlists = new java.util.concurrent.ConcurrentHashMap<>();
+
+  public synchronized String joinWaitlist(String roomId, String start, String end, String email) {
+    String key = roomId + "|" + start + "|" + end;
+    waitlists.computeIfAbsent(key, k -> new java.util.concurrent.CopyOnWriteArrayList<>());
+    if (!waitlists.get(key).contains(email)) {
+      waitlists.get(key).add(email);
+    }
+    return "Inscrit sur la liste d'attente pour la salle " + roomId;
+  }
+
+  public synchronized java.util.List<String> getWaitlist(String roomId, String start, String end) {
+    return waitlists.getOrDefault(roomId + "|" + start + "|" + end, java.util.List.of());
+  }
 }

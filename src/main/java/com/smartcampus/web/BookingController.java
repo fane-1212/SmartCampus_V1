@@ -191,4 +191,28 @@ public class BookingController {
   }
 
   public record CreateBooking(String roomId, String start, String end, boolean recurring, String assigneeEmail) {}
+
+  @PostMapping("/waitlist")
+  public ResponseEntity<?> joinWaitlist(
+      @RequestHeader(value = "Authorization", required = false) String auth,
+      @RequestBody Map<String, String> body) {
+    var claims = jwtAuth.parseBearer(auth);
+    if (claims == null || !roleAccess.canAccess(claims.role(), "booking")) return forbidden();
+    String msg = bookingService.joinWaitlist(
+        body.get("roomId"), body.get("start"), body.get("end"), claims.email());
+    notifications.notify(claims.email(), "Liste d'attente", msg);
+    return ResponseEntity.ok(Map.of("message", msg));
+  }
+
+  @GetMapping("/waitlist")
+  public ResponseEntity<?> getWaitlist(
+      @RequestHeader(value = "Authorization", required = false) String auth,
+      @RequestParam String roomId,
+      @RequestParam String start,
+      @RequestParam String end) {
+    var claims = jwtAuth.parseBearer(auth);
+    if (claims == null) return forbidden();
+    return ResponseEntity.ok(Map.of("waitlist",
+        bookingService.getWaitlist(roomId, start, end)));
+  }
 }

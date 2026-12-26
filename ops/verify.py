@@ -65,6 +65,18 @@ print("UI, login, booking, conflict, confirmation and notification after restart
 
 assert any(n["subject"] == "Mot de passe réinitialisé" for n in notifications(token))
 prof = api("/api/auth/login", {"email":"dr.elamine.hajji@ensa.ma","password":"Prof2026!"})["token"]
+who = dict(first="Nora", last="Exemple", track="MGSI", year=3)
+ref = api("/api/school/requests", dict(student=who,contact="demo@example.org",problem="Accès"),expected=201)["reference"]
+api("/api/school/requests",token=token,expected=403)
+decision = dict(email="nora.exemple@ensa.ma",verified=True)
+issued = api("/api/school/requests/"+ref,decision,admin)
+api("/api/school/requests/"+ref,decision,admin,409)
+api("/api/auth/reset-password",dict(token=issued["code"],newPassword="DemoPass2026!"))
+newjwt=api("/api/auth/login",dict(email=decision["email"],password="DemoPass2026!"))["token"]
+session=dict(booking,room="A-204",group="MGSI3",module="DevOps",type="TP")
+api("/api/school/sessions",session,prof)
+assert any(s["module"]=="DevOps" for s in api("/api/school/me",token=newjwt)["sessions"])
+api("/api/school/sessions",dict(session,room="B-LAB1"),prof,409)
 assert api("/api/bookings/courses",token=prof)["count"] >= 1
 assert "/api/bookings/{id}" in api("/v3/api-docs")["paths"]
 with urllib.request.urlopen(base+"/swagger-ui/index.html") as page:

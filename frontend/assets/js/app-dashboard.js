@@ -154,8 +154,8 @@ async function renderRoleDashboard(main) {
     if (stats.ok) {
       const {count, minutes, upcoming} = stats.data;
       extra.insertAdjacentHTML("afterbegin", `<section class="panel" style="margin-bottom:18px">
-        <div class="panel-head"><h3>Mes cours</h3><a href="bookings.html">Mes réservations</a></div>
-        <p class="muted">Chaque réservation confirmée compte pour une séance, toutes périodes confondues.</p>
+        <div class="panel-head"><h3>Mes cours</h3><a href="school.html">Planning</a></div>
+        <p class="muted">Séances programmées dans Cours et planning, toutes périodes confondues.</p>
         <div class="kpi-grid">
           <div class="stat-card"><h3>${count}</h3><p>Séances confirmées</p></div>
           <div class="stat-card"><h3>${upcoming}</h3><p>À venir</p></div>

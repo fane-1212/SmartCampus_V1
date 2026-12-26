@@ -59,7 +59,8 @@ public class AdminController {
   public ResponseEntity<?> announce(@RequestHeader(value="Authorization",required=false) String auth,
       @RequestBody Map<String,String> body) {
     var c = jwtAuth.parseBearer(auth);
-    if (c == null || !roleAccess.canAccess(c.role(),"personnel")) return forbidden();
+    if (c == null || !roleAccess.canAccess(c.role(),"personnel") || loginService.isLocked(c.email())
+        || !c.role().name().equals(loginService.findRole(c.email()))) return forbidden();
     String title = body.get("title"), message = body.get("message");
     if (title == null || title.isBlank() || title.length()>100 || message == null || message.isBlank() || message.length()>1000)
       return ResponseEntity.badRequest().body(Map.of("message","Titre ou contenu invalide."));
@@ -204,7 +205,7 @@ public class AdminController {
     if (claims == null) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Authentification requise."));
     }
-    if (!roleAccess.canAccess(claims.role(), "personnel") && !roleAccess.canAccess(claims.role(), "admin") || loginService.isLocked(claims.email()) || !"ADMIN".equals(loginService.findRole(claims.email()))) {
+    if (!roleAccess.canAccess(claims.role(), "personnel") && !roleAccess.canAccess(claims.role(), "admin")) {
       return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Acces refuse."));
     }
     return ResponseEntity.ok(bookingService.occupancyStats());
@@ -212,7 +213,8 @@ public class AdminController {
 
   private com.smartcampus.auth.JwtTokenService.JwtClaims requireAdmin(String auth) {
     var claims = jwtAuth.parseBearer(auth);
-    if (claims == null || !roleAccess.canAccess(claims.role(), "admin")) {
+    if (claims == null || !roleAccess.canAccess(claims.role(), "admin")
+        || loginService.isLocked(claims.email()) || !"ADMIN".equals(loginService.findRole(claims.email()))) {
       return null;
     }
     return claims;

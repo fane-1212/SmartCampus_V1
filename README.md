@@ -44,3 +44,13 @@ Configurer un job Pipeline depuis SCM sur la branche d’intégration. Le Jenkin
 3. Fané (2 min) montre PostgreSQL, la reprise et les résultats des tests.
 4. Yousra (3 min) explique les étapes Jenkins et montre le déploiement effectivement vérifié. Distinguer les trois Pods Kubernetes des deux nœuds Terraform.
 5. Équipe (1 min) présente les limites. Ne présenter comme exécutés que les contrôles réellement réussis et conserver les captures de secours.
+
+
+## Recette des fonctionnalités de Yousra
+
+- SC-25 · Dans Réservations, modifier les horaires d'une occurrence future dans la même salle. Un étudiant repasse par la validation. Vérifier le refus en cas de chevauchement.
+- SC-32 · Le professeur consulte le nombre et la durée de ses réservations confirmées, utilisées comme approximation des séances de cours.
+- SC-36 · Administration > Journal de sécurité > Comptes bloqués. Débloquer rétablit l'accès. Réinitialiser génère un code temporaire à usage unique. Vérifier l'identité du demandeur avant toute remise. En mode Docker de démonstration seul le dernier code est conservé temporairement dans le conteneur. Ne pas utiliser ce mode en production.
+- SC-38 · Personnel et administration publient une annonce pour tout le campus depuis Notifications. La messagerie interne est active par défaut. Pour ajouter le courrier électronique, configurer Spring Mail sur le serveur (SPRING_MAIL_HOST, SPRING_MAIL_PORT, authentification et TLS selon le fournisseur, CAMPUS_MAIL_FROM). Utiliser des secrets externes. Le code de récupération est alors remis par courriel uniquement. Ne jamais envoyer de mot de passe.
+- SC-40 et SC-44 · L'administrateur consulte la vue globale et exporte un CSV depuis Statistiques. La consultation et l'export sont journalisés.
+- SC-52 · Avec Compose, ouvrir [Swagger UI](http://localhost:8090/swagger-ui/index.html) ou le [document OpenAPI](http://localhost:8090/v3/api-docs). Pour une route protégée, utiliser Authorize avec un jeton de session de test. Les opérations exécutées depuis Swagger modifient réellement les données. Revoir les routes avec l'équipe.

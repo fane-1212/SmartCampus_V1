@@ -284,8 +284,7 @@ function renderSidebar(activeId) {
   return (
     '<aside class="sc-sidebar">' +
     '<a class="sc-brand" href="dashboard.html">' +
-    '<span class="sc-logo-mark"></span>' +
-    '<span class="sc-logo-text">Smart<span>Campus</span></span></a>' +
+    '<img src="assets/images/ensa.webp" width="146" height="82" style="object-fit:contain;margin:auto" alt="ENSA Khouribga · SmartCampus"></a>' +
     '<div class="sc-profile">' +
     '<span class="sc-avatar">' +
     escapeHtml(userInitials(email)) +

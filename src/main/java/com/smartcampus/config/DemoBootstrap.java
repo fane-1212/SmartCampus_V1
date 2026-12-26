@@ -27,8 +27,22 @@ public class DemoBootstrap implements ApplicationRunner {
     this.audit = audit;
   }
 
+  @org.springframework.beans.factory.annotation.Autowired
+  private org.springframework.jdbc.core.JdbcTemplate db;
+  @org.springframework.beans.factory.annotation.Value("${campus.persistent:false}")
+  private boolean persistent;
+
   @Override
+  @org.springframework.transaction.annotation.Transactional
   public void run(ApplicationArguments args) {
+    if (persistent) {
+      db.execute("select pg_advisory_xact_lock(701)");
+      db.execute("create table if not exists campus_records (kind text not null, id text not null, " +
+          "payload text not null, seq bigserial, primary key(kind,id))");
+      int first = db.update("insert into campus_records(kind,id,payload) values ('metadata','seed','1') " +
+          "on conflict do nothing");
+      if (first == 0) return;
+    }
     loginService.clearAllAccounts();
     DemoCatalog.seedUsers(loginService);
     roomService.replaceAll(DemoCatalog.rooms());

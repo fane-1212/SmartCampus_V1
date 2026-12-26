@@ -20,9 +20,21 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class BookingService {
 
+  private org.springframework.jdbc.core.JdbcTemplate sharedDb;
+
+  @org.springframework.beans.factory.annotation.Autowired
+  void configureStorage(org.springframework.jdbc.core.JdbcTemplate db,
+      @org.springframework.beans.factory.annotation.Value("${campus.persistent:false}") boolean enabled) {
+    if (!enabled) return;
+    sharedDb = db;
+    store = new com.smartcampus.persistence.CampusMap<>(db, "booking", Reservation.class);
+    
+  }
+
+
   private final RoomService roomService;
   private final LoginService loginService;
-  private final Map<String, Reservation> store = new ConcurrentHashMap<>();
+  private Map<String, Reservation> store = new ConcurrentHashMap<>();
 
   public BookingService(RoomService roomService, LoginService loginService) {
     this.roomService = roomService;
@@ -59,6 +71,7 @@ public class BookingService {
     store.put(id, r);
   }
 
+  @org.springframework.transaction.annotation.Transactional
   public Result create(
       String actorEmail,
       UserRole role,
@@ -67,6 +80,7 @@ public class BookingService {
       String end,
       boolean recurring,
       String assigneeEmail) {
+    if (sharedDb != null) sharedDb.execute("select pg_advisory_xact_lock(703)");
     String beneficiary = resolveBeneficiary(actorEmail, role, assigneeEmail);
     if (beneficiary == null) {
       if (role == UserRole.ADMIN) {
@@ -95,14 +109,17 @@ public class BookingService {
     }
     List<Reservation> created = new ArrayList<>();
     String status = bookingStatusFor(role, actorEmail, userEmail);
+    int occurrences = recurring && role == UserRole.PROFESSEUR ? 4 : 1;
+    for (int i = 1; i < occurrences; i++) {
+      if (hasOverlap(rid, startDt.plusWeeks(i), endDt.plusWeeks(i), null)) {
+        return Result.conflict("Conflit sur une occurrence recurrente (semaine +" + i + ").");
+      }
+    }
     created.add(save(userEmail, rid, startDt, endDt, recurring, status));
-    if (recurring && role == UserRole.PROFESSEUR) {
-      for (int i = 1; i < 4; i++) {
+    if (occurrences > 1) {
+      for (int i = 1; i < occurrences; i++) {
         LocalDateTime rs = startDt.plusWeeks(i);
         LocalDateTime re = endDt.plusWeeks(i);
-        if (hasOverlap(rid, rs, re, null)) {
-          return Result.conflict("Conflit sur une occurrence recurrente (semaine +" + i + ").");
-        }
         created.add(save(userEmail, rid, rs, re, true, status));
       }
     }
@@ -182,7 +199,9 @@ public class BookingService {
     return Optional.ofNullable(store.get(id));
   }
 
+  @org.springframework.transaction.annotation.Transactional
   public Result cancel(String id, String userEmail, UserRole role) {
+    if (sharedDb != null) sharedDb.execute("select pg_advisory_xact_lock(703)");
     Reservation r = store.get(id);
     if (r == null) {
       return Result.bad("Reservation introuvable.");
@@ -198,7 +217,9 @@ public class BookingService {
     return Result.ok(List.of(store.get(id)));
   }
 
+  @org.springframework.transaction.annotation.Transactional
   public Result validate(String id, UserRole role) {
+    if (sharedDb != null) sharedDb.execute("select pg_advisory_xact_lock(703)");
     if (role != UserRole.ADMIN) {
       return Result.forbidden("Validation reservee a l'administration.");
     }

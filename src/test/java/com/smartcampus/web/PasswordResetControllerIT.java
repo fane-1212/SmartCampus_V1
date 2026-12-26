@@ -27,7 +27,7 @@ class PasswordResetControllerIT {
   @Test
   void forgotPassword_answersTheSameForUnknownEmail() throws Exception {
     postJson("/api/auth/forgot-password", "{\"email\":\"inconnu@ensa.ma\"}", 200);
-    postJson("/api/auth/forgot-password", "{\"email\":\"etudiant@ensa.ma\"}", 200);
+    postJson("/api/auth/forgot-password", "{\"email\":\"samira.bennani@ensa.ma\"}", 200);
   }
 
   @Test
@@ -53,3 +53,4 @@ class PasswordResetControllerIT {
         "/api/auth/login", "{\"email\":\"it.reset@ensa.ma\",\"password\":\"ancienmdp123\"}", 401);
   }
 }
+

@@ -16,7 +16,7 @@ Sur Linux, `bash ops/smoke.sh` exécute le parcours API et le contrôle de persi
 
 ## Ce qui est conservé
 
-Avec CAMPUS_PERSISTENT=true, les comptes, compteurs d’échecs, salles et réservations sont partagés via la table PostgreSQL campus_records (une ligne JSON par objet). Les comptes de démonstration sont initialisés une fois par base. Les anciennes données en mémoire et la table JPA users ne sont pas migrées. Les notifications, l’audit et les codes de récupération restent locaux à chaque instance. Sans ce mode, les tests et le lancement Maven local utilisent des données en mémoire.
+Avec CAMPUS_PERSISTENT=true, les comptes, compteurs d’échecs, salles, réservations et notifications (300 dernières par compte) sont partagés via la table PostgreSQL campus_records (une ligne JSON par objet). Les comptes de démonstration sont initialisés une fois par base. Les anciennes données en mémoire et la table JPA users ne sont pas migrées. L’audit et les codes de récupération restent locaux à chaque instance. Sans ce mode, les tests et le lancement Maven local utilisent des données en mémoire.
 
 ## Jenkins
 

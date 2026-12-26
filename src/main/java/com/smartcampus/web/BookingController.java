@@ -132,6 +132,7 @@ public class BookingController {
     return ResponseEntity.ok(Map.of("message", "Reservation annulee."));
   }
 
+  @org.springframework.transaction.annotation.Transactional
   @PostMapping("/{id}/validate")
   public ResponseEntity<?> validate(
       @RequestHeader(value = "Authorization", required = false) String auth, @PathVariable String id) {
@@ -149,6 +150,9 @@ public class BookingController {
     if (!result.success()) {
       return ResponseEntity.badRequest().body(Map.of("message", result.message()));
     }
+    var confirmed = result.data().get(0);
+    notifications.notify(confirmed.userEmail(), "Réservation confirmée",
+        "Votre réservation de la salle " + confirmed.roomId() + " du " + confirmed.start().replace('T', ' ') + " est confirmée.");
     audit.log("BOOKING_VALIDATE", claims.email(), id);
     return ResponseEntity.ok(Map.of("message", "Reservation validee.", "booking", result.data().get(0)));
   }

@@ -31,11 +31,20 @@ token = api("/api/auth/login", account)["token"]
 start = dt.datetime.now().replace(microsecond=0) + dt.timedelta(days=7)
 booking = dict(roomId="AMPHI-A", start=start.isoformat(),
                end=(start+dt.timedelta(hours=1)).isoformat(), recurring=False)
-api("/api/bookings", booking, token, 201)
+created = api("/api/bookings", booking, token, 201)["bookings"][0]
 api("/api/bookings", booking, token, 409)
+admin = api("/api/auth/login", {"email":"admin@ensa.ma","password":"admin12345"})["token"]
+api("/api/bookings/" + created["id"] + "/validate", {}, admin)
+def notifications(jwt):
+    return api("/api/profile/notifications", token=jwt)["items"]
+confirmation = next(n for n in notifications(token)
+                    if n["subject"] == "Réservation confirmée" and "AMPHI-A" in n["body"])
+assert confirmation not in notifications(admin)
 subprocess.run(["docker","compose","restart","api"], check=True)
 subprocess.run(["docker","compose","up","-d","--wait","--wait-timeout","210"], check=True)
 token = api("/api/auth/login", account)["token"]
 rows = api("/api/bookings", token=token)["bookings"]
 assert any(r["roomId"] == "AMPHI-A" and dt.datetime.fromisoformat(r["start"]) == start for r in rows)
-print("UI, login, booking, conflict and restart OK")
+assert confirmation in notifications(token)
+assert any(r["id"] == created["id"] and r["status"] == "CONFIRMED" for r in rows)
+print("UI, login, booking, conflict, confirmation and notification after restart OK")

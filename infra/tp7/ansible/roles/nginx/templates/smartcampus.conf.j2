@@ -9,11 +9,10 @@ server {
         proxy_set_header Host $http_host;
     }
 {% else %}
-    root /var/www/{{ app_name }};
+    root /var/www/{{ nginx_app_name }};
     index index.html;
 {% endif %}
-{% if entete_serveur %}
+{% if nginx_entete_serveur %}
     add_header X-Serveur "{{ inventory_hostname }}";
 {% endif %}
 }
-

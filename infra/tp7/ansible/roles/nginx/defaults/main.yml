@@ -1,5 +1,4 @@
 ---
-app_name: site
-message_accueil: Bienvenue
-entete_serveur: false
-
+nginx_app_name: site
+nginx_message_accueil: Bienvenue
+nginx_entete_serveur: false

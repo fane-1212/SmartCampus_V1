@@ -13,14 +13,14 @@
 
 - name: Créer le dossier du site
   ansible.builtin.file:
-    path: "/var/www/{{ app_name }}"
+    path: "/var/www/{{ nginx_app_name }}"
     state: directory
     mode: "0755"
 
 - name: Déployer la page d'accueil
   ansible.builtin.template:
     src: index.html.j2
-    dest: "/var/www/{{ app_name }}/index.html"
+    dest: "/var/www/{{ nginx_app_name }}/index.html"
     mode: "0644"
 
 - name: Désactiver le site par défaut
@@ -48,4 +48,3 @@
     dest: /etc/smartcampus/app.env
     mode: "0600"
   no_log: true
-

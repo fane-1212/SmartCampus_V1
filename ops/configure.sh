@@ -7,7 +7,24 @@ trap 'rm -rf -- "$work"' EXIT
 cp -R infra/tp7/ansible "$work/project"
 chmod 700 "$work/project"
 tr -d '\r' < "$ANSIBLE_PRIVATE_KEY_FILE" > "$work/key"
-tr -d '\r' < "$ANSIBLE_VAULT_PASSWORD_FILE" > "$work/password"
+if [[ ${VAULT_DEMO:-false} == true ]]; then
+  # Never modify the tracked team vault. This dummy value is only for the TP7 template.
+  lab="$HOME/.smartcampus-lab/demo-vault"
+  mkdir -p "$lab"
+  chmod 700 "$lab"
+  if [[ ! -s "$lab/password" ]]; then
+    openssl rand -hex 32 > "$lab/password"
+  fi
+  cp "$lab/password" "$work/password"
+  if [[ ! -s "$lab/vault.yml" ]]; then
+    printf 'vault_db_password: "%s"\n' "$(openssl rand -hex 24)" |
+      ansible-vault encrypt --vault-password-file "$work/password" --output "$work/demo.yml" -
+    mv "$work/demo.yml" "$lab/vault.yml"
+  fi
+  cp "$lab/vault.yml" "$work/project/group_vars/web/vault.yml"
+else
+  tr -d '\r' < "$ANSIBLE_VAULT_PASSWORD_FILE" > "$work/password"
+fi
 export ANSIBLE_PRIVATE_KEY_FILE="$work/key"
 export ANSIBLE_VAULT_PASSWORD_FILE="$work/password"
 cd "$work/project"

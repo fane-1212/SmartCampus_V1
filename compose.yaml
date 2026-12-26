@@ -22,6 +22,7 @@ services:
       SPRING_DATASOURCE_USERNAME: smartcampus
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Definir DB_PASSWORD}
       SMARTCAMPUS_JWT_SECRET: ${SMARTCAMPUS_JWT_SECRET:?Definir SMARTCAMPUS_JWT_SECRET}
+      CAMPUS_DEMO_MAILBOX: "true"
       CAMPUS_PERSISTENT: "true"
     volumes:
       - api-logs:/app/logs

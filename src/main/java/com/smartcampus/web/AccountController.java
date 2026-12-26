@@ -16,6 +16,9 @@ import java.util.Map;
 @RequestMapping("/api/auth")
 public class AccountController {
 
+  @org.springframework.beans.factory.annotation.Value("${campus.demo.mailbox:false}")
+  private boolean demoMailbox;
+
   private final LoginService loginService;
   private final PasswordResetService passwordResetService;
 
@@ -36,10 +39,28 @@ public class AccountController {
 
   @PostMapping("/forgot-password")
   public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest body) {
-    passwordResetService.requestReset(body.email());
+    var issued = passwordResetService.requestReset(body.email());
+    // Local Compose demo only. No code in the HTTP response or application logs.
+    if (demoMailbox && issued.isPresent()) {
+      var dir = java.nio.file.Path.of("/dev/shm");
+      try {
+        var tmp = java.nio.file.Files.createTempFile(dir, "campus-", ".tmp",
+            java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
+                java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));
+        try {
+          java.nio.file.Files.writeString(tmp, issued.get());
+          java.nio.file.Files.move(tmp, dir.resolve("campus-reset"),
+              java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+          java.nio.file.Files.deleteIfExists(tmp);
+        }
+      } catch (java.io.IOException e) {
+        throw new IllegalStateException("Boîte de démonstration indisponible", e);
+      }
+    }
     // Même réponse que le compte existe ou non, pour ne pas révéler les comptes.
     return ResponseEntity.ok(
-        Map.of("message", "Si cette adresse existe, un message de réinitialisation a été envoyé."));
+        Map.of("message", "Si cette adresse existe, un code valable 15 minutes a été généré. En démonstration, demandez-le au responsable du poste."));
   }
 
   @PostMapping("/reset-password")

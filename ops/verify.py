@@ -40,6 +40,14 @@ def notifications(jwt):
 confirmation = next(n for n in notifications(token)
                     if n["subject"] == "Réservation confirmée" and "AMPHI-A" in n["body"])
 assert confirmation not in notifications(admin)
+def audit(jwt):
+    return api("/api/admin/audit", token=jwt)["events"]
+
+event = next(e for e in audit(admin) if e["type"] == "BOOKING_VALIDATE" and e["details"] == created["id"])
+api("/api/admin/audit", token=token, expected=403)
+api("/api/auth/forgot-password", {"email": account["email"]})
+code = subprocess.check_output(["docker","compose","exec","-T","api","cat","/dev/shm/campus-reset"], text=True).strip()
+assert len(code) == 43
 subprocess.run(["docker","compose","restart","api"], check=True)
 subprocess.run(["docker","compose","up","-d","--wait","--wait-timeout","210"], check=True)
 token = api("/api/auth/login", account)["token"]
@@ -47,4 +55,10 @@ rows = api("/api/bookings", token=token)["bookings"]
 assert any(r["roomId"] == "AMPHI-A" and dt.datetime.fromisoformat(r["start"]) == start for r in rows)
 assert confirmation in notifications(token)
 assert any(r["id"] == created["id"] and r["status"] == "CONFIRMED" for r in rows)
+assert event in audit(admin)
+reset = {"token":code,"newPassword":"TemporaryDemo2026!"}
+api("/api/auth/reset-password", reset)
+api("/api/auth/reset-password", reset, expected=400)
+api("/api/auth/login", dict(account, password=reset["newPassword"]))
+print("Audit and single-use reset after restart OK")
 print("UI, login, booking, conflict, confirmation and notification after restart OK")

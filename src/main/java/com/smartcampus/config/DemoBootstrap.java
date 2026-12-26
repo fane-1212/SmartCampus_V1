@@ -39,6 +39,12 @@ public class DemoBootstrap implements ApplicationRunner {
       db.execute("select pg_advisory_xact_lock(701)");
       db.execute("create table if not exists campus_records (kind text not null, id text not null, " +
           "payload text not null, seq bigserial, primary key(kind,id))");
+      // Also migrate volumes which already have the demo catalogue.
+      db.execute("create table if not exists campus_audit (seq bigserial primary key, " +
+          "event_type text not null, actor text, details text, at_utc text not null)");
+      db.execute("create table if not exists campus_reset (email text primary key, " +
+          "digest text unique not null, expires_at bigint not null)");
+      db.update("delete from campus_reset where expires_at <= ?", java.time.Instant.now().getEpochSecond());
       int first = db.update("insert into campus_records(kind,id,payload) values ('metadata','seed','1') " +
           "on conflict do nothing");
       if (first == 0) return;

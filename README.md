@@ -16,7 +16,11 @@ Sur Linux, `bash ops/smoke.sh` exécute le parcours API et le contrôle de persi
 
 ## Ce qui est conservé
 
-Avec CAMPUS_PERSISTENT=true, les comptes, compteurs d’échecs, salles, réservations et notifications (300 dernières par compte) sont partagés via la table PostgreSQL campus_records (une ligne JSON par objet). Les comptes de démonstration sont initialisés une fois par base. Les anciennes données en mémoire et la table JPA users ne sont pas migrées. L’audit et les codes de récupération restent locaux à chaque instance. Sans ce mode, les tests et le lancement Maven local utilisent des données en mémoire.
+Avec CAMPUS_PERSISTENT=true, les comptes, compteurs d’échecs, salles, réservations et notifications (300 dernières par compte) sont partagés via la table PostgreSQL campus_records (une ligne JSON par objet). Les comptes de démonstration sont initialisés une fois par base. Les anciennes données en mémoire et la table JPA users ne sont pas migrées. Le journal campus_audit conserve les 500 derniers événements. La table campus_reset conserve une empreinte du dernier code par compte, valable 15 minutes et à usage unique. Les entrées expirées sont nettoyées au démarrage et lors des demandes. Sans ce mode, les tests et le lancement Maven local utilisent des données en mémoire.
+
+## Mot de passe oublié en démonstration
+
+Pas de vrai courriel. Compose active CAMPUS_DEMO_MAILBOX uniquement pour le laboratoire local. Après la demande, le responsable du poste récupère le dernier code dans la mémoire temporaire du conteneur avec `docker compose -p campusdemo --env-file .env.demo exec -T api cat /dev/shm/campus-reset`. Ne pas le projeter ni le partager. Le copier avant tout redémarrage. Une nouvelle demande pour le même compte invalide le précédent. La boîte temporaire est commune au poste et ne contient que le dernier envoi. Sur Kubernetes, il faut prévoir un service de distribution avant de proposer cette fonctionnalité.
 
 ## Jenkins
 

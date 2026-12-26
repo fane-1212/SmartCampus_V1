@@ -12,6 +12,14 @@ function getApiBase() {
 
 /** Detecte le port API (health puis login). */
 async function ensureApiReachable() {
+  // Bundled UI: stay on the current origin, including behind Nginx.
+  if (window.SMARTCAMPUS_API_BASE === window.location.origin) {
+    if (!window.__smartCampusApiOnline) {
+      const response = await fetchApi(getApiBase() + "/api/health", { cache: "no-store" });
+      window.__smartCampusApiOnline = response.ok;
+    }
+    return getApiBase();
+  }
   if (window.__smartCampusApiProbed) return getApiBase();
   const tryPorts = [];
   const cfg = typeof window !== "undefined" && window.SMARTCAMPUS_API_BASE;

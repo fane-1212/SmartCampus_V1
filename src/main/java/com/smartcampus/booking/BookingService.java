@@ -200,6 +200,41 @@ public class BookingService {
   }
 
   @org.springframework.transaction.annotation.Transactional
+  public synchronized Result edit(String id, String actor, UserRole role, String roomId, String start, String end) {
+    if (sharedDb != null) sharedDb.execute("select pg_advisory_xact_lock(703)");
+    Reservation r = store.get(id);
+    if (r == null) return Result.bad("Réservation introuvable.");
+    if (!r.userEmail().equalsIgnoreCase(actor) && role != UserRole.ADMIN && role != UserRole.PERSONNEL)
+      return Result.forbidden("Modification non autorisée.");
+    LocalDateTime from = parse(start), to = parse(end), now = LocalDateTime.now();
+    if ("CANCELLED".equals(r.status()) || !parse(r.start()).isAfter(now))
+      return Result.bad("Cette réservation est annulée ou déjà commencée.");
+    if (from == null || to == null || !from.isAfter(now) || !to.isAfter(from))
+      return Result.bad("Choisissez un créneau futur avec une fin après le début.");
+    if (!r.roomId().equalsIgnoreCase(roomId) || !roomService.findById(r.roomId()).map(x -> x.available()).orElse(false))
+      return Result.bad("La salle initiale doit être disponible.");
+    if (hasOverlap(r.roomId(), from, to, id)) return Result.conflict("Ce créneau est déjà réservé.");
+    String status = role == UserRole.ETUDIANT ? "PENDING" : r.status();
+    Reservation updated = new Reservation(id, r.roomId(), r.userEmail(), from.toString(), to.toString(),
+        status, r.recurring(), r.createdAt());
+    store.put(id, updated);
+    return Result.ok(List.of(updated));
+  }
+
+  public Map<String, Object> courseStats(String email) {
+    long minutes = 0;
+    int count = 0, upcoming = 0;
+    var now = LocalDateTime.now();
+    for (Reservation r : store.values()) {
+      if (!r.userEmail().equalsIgnoreCase(email) || !"CONFIRMED".equals(r.status())) continue;
+      count++;
+      if (parse(r.start()).isAfter(now)) upcoming++;
+      minutes += java.time.Duration.between(parse(r.start()), parse(r.end())).toMinutes();
+    }
+    return Map.of("count", count, "upcoming", upcoming, "minutes", minutes);
+  }
+
+  @org.springframework.transaction.annotation.Transactional
   public Result cancel(String id, String userEmail, UserRole role) {
     if (sharedDb != null) sharedDb.execute("select pg_advisory_xact_lock(703)");
     Reservation r = store.get(id);

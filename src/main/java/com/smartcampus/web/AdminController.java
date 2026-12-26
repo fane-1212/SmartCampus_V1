@@ -47,12 +47,39 @@ public class AdminController {
     this.notifications = notifications;
   }
 
+  @GetMapping("/export")
+  public ResponseEntity<?> exportStats(@RequestHeader(value="Authorization",required=false) String auth) {
+    var c = requireAdmin(auth);
+    if (c == null) return forbidden();
+    audit.log("STATS_EXPORT", c.email(), "CSV");
+    return ResponseEntity.ok(bookingService.occupancyStats());
+  }
+
+  @PostMapping("/announcements")
+  public ResponseEntity<?> announce(@RequestHeader(value="Authorization",required=false) String auth,
+      @RequestBody Map<String,String> body) {
+    var c = jwtAuth.parseBearer(auth);
+    if (c == null || !roleAccess.canAccess(c.role(),"personnel")) return forbidden();
+    String title = body.get("title"), message = body.get("message");
+    if (title == null || title.isBlank() || title.length()>100 || message == null || message.isBlank() || message.length()>1000)
+      return ResponseEntity.badRequest().body(Map.of("message","Titre ou contenu invalide."));
+    var recipients = loginService.listUsersBrief();
+    for (var user : recipients)
+      delivery.event(user.get("email"), "Annonce · " + title.trim(), message.trim());
+    audit.log("ANNOUNCEMENT", c.email(), "Destinataires : " + recipients.size());
+    return ResponseEntity.ok(Map.of("message","Annonce publiée.", "count", recipients.size()));
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  private com.smartcampus.notification.Delivery delivery;
+
   @GetMapping("/dashboard")
   public ResponseEntity<?> dashboard(@RequestHeader(value = "Authorization", required = false) String auth) {
     var claims = requireAdmin(auth);
     if (claims == null) {
       return forbidden();
     }
+    audit.log("DASHBOARD_VIEW", claims.email(), "Vue globale");
     return ResponseEntity.ok(
         Map.of(
             "users", loginService.countUsers(),
@@ -103,7 +130,10 @@ public class AdminController {
       return forbidden();
     }
     String email = body.get("email");
+    if (email == null || !loginService.userExists(email))
+      return ResponseEntity.badRequest().body(Map.of("message", "Compte introuvable."));
     loginService.unlockAccount(email);
+    notifications.notify(email, "Accès rétabli", "Votre compte a été débloqué par un administrateur.");
     audit.log("USER_UNLOCK", claims.email(), email);
     return ResponseEntity.ok(Map.of("message", "Compte debloque."));
   }
@@ -122,6 +152,7 @@ public class AdminController {
     if (!loginService.userExists(email)) {
       return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Utilisateur introuvable."));
     }
+    if (claims.email().equalsIgnoreCase(email.trim())) return forbidden();
     loginService.lockAccount(email);
     audit.log("USER_LOCK", claims.email(), email);
     notifications.notify(
@@ -157,6 +188,8 @@ public class AdminController {
       return forbidden();
     }
     String email = body.get("email");
+    if (email != null && claims.email().equalsIgnoreCase(email.trim()))
+      return ResponseEntity.badRequest().body(Map.of("message", "Vous ne pouvez pas modifier votre propre rôle."));
     LoginService.OperationResult result = loginService.assignRole(email, body.get("role"));
     if (!result.success()) {
       return ResponseEntity.badRequest().body(Map.of("message", result.message()));
@@ -171,7 +204,7 @@ public class AdminController {
     if (claims == null) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Authentification requise."));
     }
-    if (!roleAccess.canAccess(claims.role(), "personnel") && !roleAccess.canAccess(claims.role(), "admin")) {
+    if (!roleAccess.canAccess(claims.role(), "personnel") && !roleAccess.canAccess(claims.role(), "admin") || loginService.isLocked(claims.email()) || !"ADMIN".equals(loginService.findRole(claims.email()))) {
       return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Acces refuse."));
     }
     return ResponseEntity.ok(bookingService.occupancyStats());

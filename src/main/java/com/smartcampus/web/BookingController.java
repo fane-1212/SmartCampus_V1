@@ -71,6 +71,31 @@ public class BookingController {
     };
   }
 
+  @GetMapping("/courses")
+  public ResponseEntity<?> courses(@RequestHeader(value="Authorization", required=false) String auth) {
+    var c = jwtAuth.parseBearer(auth);
+    if (c == null) return unauthorized();
+    if (c.role() != com.smartcampus.auth.UserRole.PROFESSEUR) return forbidden();
+    audit.log("COURSES_VIEW", c.email(), "Réservations confirmées");
+    return ResponseEntity.ok(bookingService.courseStats(c.email()));
+  }
+
+  @org.springframework.web.bind.annotation.PutMapping("/{id}")
+  public ResponseEntity<?> edit(@PathVariable("id") String id,
+      @RequestHeader(value="Authorization", required=false) String auth, @RequestBody CreateBooking body) {
+    var c = jwtAuth.parseBearer(auth);
+    if (c == null) return unauthorized();
+    if (!roleAccess.canAccess(c.role(), "booking")) return forbidden();
+    var result = bookingService.edit(id, c.email(), c.role(), body.roomId(), body.start(), body.end());
+    if (result.forbidden()) return forbidden();
+    if (!result.success()) return ResponseEntity.status(result.conflict() ? 409 : 400).body(Map.of("message",result.message()));
+    var booking = result.data().get(0);
+    audit.log("BOOKING_EDIT", c.email(), id + " " + booking.start() + " - " + booking.end());
+    notifications.notify(booking.userEmail(), "Réservation modifiée", booking.roomId() + " · " + booking.start()
+        + ("PENDING".equals(booking.status()) ? " · En attente de validation" : ""));
+    return ResponseEntity.ok(Map.of("booking", booking));
+  }
+
   @PostMapping
   public ResponseEntity<?> create(
       @RequestHeader(value = "Authorization", required = false) String auth, @RequestBody CreateBooking body) {

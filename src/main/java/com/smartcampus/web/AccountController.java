@@ -37,9 +37,42 @@ public class AccountController {
     };
   }
 
+  @org.springframework.beans.factory.annotation.Autowired private JwtAuth jwt;
+  @org.springframework.beans.factory.annotation.Autowired private com.smartcampus.audit.AuditService audit;
+  @org.springframework.beans.factory.annotation.Autowired private com.smartcampus.notification.Delivery delivery;
+
+  @PostMapping("/admin-reset")
+  public ResponseEntity<?> adminReset(
+      @org.springframework.web.bind.annotation.RequestHeader(value="Authorization", required=false) String auth,
+      @RequestBody ForgotPasswordRequest body) {
+    var c = jwt.parseBearer(auth);
+    if (c == null || c.role() != com.smartcampus.auth.UserRole.ADMIN
+        || !"ADMIN".equals(loginService.findRole(c.email())) || loginService.isLocked(c.email()))
+      return ResponseEntity.status(403).body(Map.of("message", "Accès administrateur requis."));
+    if (!loginService.userExists(body.email()))
+      return ResponseEntity.badRequest().body(Map.of("message","Compte introuvable."));
+    if (!demoMailbox && !delivery.mailEnabled())
+      return ResponseEntity.status(503).body(Map.of("message","Aucun canal de remise configuré."));
+    String outcome = issue(body.email());
+    audit.log("ADMIN_RESET", c.email(), body.email());
+    if (outcome == null) return ResponseEntity.status(503).body(Map.of("message","Code non remis. Vérifiez le canal configuré."));
+    return ResponseEntity.ok(Map.of("message",outcome));
+  }
+
   @PostMapping("/forgot-password")
   public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest body) {
-    var issued = passwordResetService.requestReset(body.email());
+    issue(body.email());
+    return ResponseEntity.ok(Map.of("message", "Si cette adresse existe, un code valable 15 minutes a été généré. Vérifiez vos e-mails ou contactez le responsable du poste de démonstration."));
+  }
+
+  private String issue(String email) {
+    var issued = passwordResetService.requestReset(email);
+    if (issued.isEmpty()) return null;
+    if (delivery.mailEnabled()) {
+      return delivery.mail(email.trim(), "Réinitialisation SmartCampus",
+          "Saisissez ce code dans SmartCampus sous Mot de passe oublié. Validité 15 minutes.\n" + issued.get())
+          ? "Code envoyé par e-mail." : null;
+    }
     // Local Compose demo only. No code in the HTTP response or application logs.
     if (demoMailbox && issued.isPresent()) {
       var dir = java.nio.file.Path.of("/dev/shm");
@@ -58,9 +91,7 @@ public class AccountController {
         throw new IllegalStateException("Boîte de démonstration indisponible", e);
       }
     }
-    // Même réponse que le compte existe ou non, pour ne pas révéler les comptes.
-    return ResponseEntity.ok(
-        Map.of("message", "Si cette adresse existe, un code valable 15 minutes a été généré. En démonstration, demandez-le au responsable du poste."));
+    return demoMailbox ? "Code disponible sur le poste de démonstration pendant 15 minutes. Aucun e-mail envoyé." : null;
   }
 
   @PostMapping("/reset-password")

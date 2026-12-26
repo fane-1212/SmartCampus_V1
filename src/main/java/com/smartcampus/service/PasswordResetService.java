@@ -21,6 +21,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class PasswordResetService {
 
+    @Autowired
+    private com.smartcampus.notification.Delivery delivery;
+
     private org.springframework.jdbc.core.JdbcTemplate db;
 
     @Autowired
@@ -102,7 +105,11 @@ public class PasswordResetService {
             return LoginService.OperationResult.invalid("Jeton expiré.");
         }
         LoginService.OperationResult result = loginService.resetPassword(entry.email(), newPassword);
-        if (result.success()) discard(hash);
+        if (result.success()) {
+            discard(hash);
+            if (delivery != null) delivery.event(entry.email(), "Mot de passe réinitialisé",
+                "Votre mot de passe a été modifié. Si vous n’êtes pas à l’origine de cette action, contactez l’administration.");
+        }
         return result;
     }
 

@@ -10,13 +10,13 @@ if not os.environ.get("COMPOSE_PROJECT_NAME", "").startswith("scverify"):
     raise SystemExit("Use bash ops/smoke.sh")
 
 base = "http://127.0.0.1:18090"
-def api(path, data=None, token=None, expected=200):
+def api(path, data=None, token=None, expected=200, method=None):
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = "Bearer " + token
     body = None if data is None else json.dumps(data).encode()
     try:
-        result = urllib.request.urlopen(urllib.request.Request(base+path, body, headers), timeout=15)
+        result = urllib.request.urlopen(urllib.request.Request(base+path, body, headers, method=method), timeout=15)
     except urllib.error.HTTPError as error:
         result = error
     with result:
@@ -62,3 +62,36 @@ api("/api/auth/reset-password", reset, expected=400)
 api("/api/auth/login", dict(account, password=reset["newPassword"]))
 print("Audit and single-use reset after restart OK")
 print("UI, login, booking, conflict, confirmation and notification after restart OK")
+
+assert any(n["subject"] == "Mot de passe réinitialisé" for n in notifications(token))
+prof = api("/api/auth/login", {"email":"dr.elamine.hajji@ensa.ma","password":"Prof2026!"})["token"]
+assert api("/api/bookings/courses",token=prof)["count"] >= 1
+assert "/api/bookings/{id}" in api("/v3/api-docs")["paths"]
+with urllib.request.urlopen(base+"/swagger-ui/index.html") as page:
+    assert b"Swagger UI" in page.read()
+api("/api/admin/dashboard", token=admin)
+api("/api/admin/export", token=token, expected=403)
+assert "AMPHI-A" in api("/api/admin/export", token=admin)["byRoom"]
+api("/api/admin/announcements", {"title":"Test","message":"Session ouverte"}, admin)
+assert any(n["subject"] == "Annonce · Test" for n in notifications(token))
+path = "/api/bookings/" + created["id"]
+later = dict(booking, start=(start+dt.timedelta(hours=3)).isoformat(),
+             end=(start+dt.timedelta(hours=4)).isoformat())
+api("/api/bookings", later, token, 201)
+api(path, later, token, 409, "PUT")
+updated = api(path, dict(booking, end=(start+dt.timedelta(hours=2)).isoformat()), token, method="PUT")
+assert updated["booking"]["status"] == "PENDING"
+target = {"email":account["email"]}
+api("/api/admin/users/lock", target, admin)
+def locked():
+    return next(x["locked"] for x in api("/api/admin/users",token=admin)["users"] if x["email"] == target["email"])
+assert str(locked()).lower() == "true"
+api("/api/auth/admin-reset",target,admin)
+api("/api/admin/users/unlock",target,admin)
+assert str(locked()).lower() == "false"
+api("/api/auth/login",dict(account,password=reset["newPassword"]))
+assert {"BOOKING_EDIT","STATS_EXPORT","DASHBOARD_VIEW","ANNOUNCEMENT","USER_UNLOCK","ADMIN_RESET"} <= {e["type"] for e in audit(admin)}
+print("SC-25/36/38/40/44/52 and account recovery OK")
+api("/api/profile/notifications/read-all", {}, token)
+assert notifications(token) and all(n["read"] for n in notifications(token))
+assert any(not n["read"] for n in notifications(admin))

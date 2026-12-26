@@ -101,11 +101,11 @@ public class BookingService {
       return Result.bad("La fin doit etre apres le debut.");
     }
     if (role == UserRole.ETUDIANT && recurring) {
-      return Result.bad("La recurrence est reservee aux professeurs (SC-55).");
+      return Result.bad("Seuls les professeurs peuvent créer une réservation récurrente.");
     }
     String rid = roomId.toUpperCase(Locale.ROOT);
     if (hasOverlap(rid, startDt, endDt, null)) {
-      return Result.conflict("Conflit : la salle est deja reservee sur ce creneau (SC-57).");
+      return Result.conflict("Cette salle est déjà réservée sur ce créneau. Choisissez un autre horaire ou une autre salle.");
     }
     List<Reservation> created = new ArrayList<>();
     String status = bookingStatusFor(role, actorEmail, userEmail);

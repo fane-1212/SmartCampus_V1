@@ -31,6 +31,12 @@ Configurer un job Pipeline depuis SCM sur la branche d’intégration. Le Jenkin
 - Terraform crée deux nœuds Ubuntu locaux, exporte hosts.ini vers infra/tp7/ansible et conserve son état dans ~/.smartcampus-lab. Toute suppression prévue bloque le script avant apply. Ansible installe Nginx et relaie les requêtes vers le service api de campusdemo sur les ports 8081 et 8082. SSH utilise 2221 et 2222. Libérer ces ports du TP6 avant de lancer. Vérifier les empreintes SSH en cas de changement de serveur. Relancer pour contrôler changed=0.
 - Le TP6 initial reste dans infra/terraform. Les fichiers du TP7 sont adaptés des contributions des PR 46, 47 et 48. Leur historique de revue reste distinct.
 
+## Vérifier le déclenchement automatique de SmartCampus-Final
+
+1. Vérifier que le webhook GitHub pointe vers le chemin `/github-webhook/` du tunnel actif et que Jenkins écoute les événements GitHub pour la branche d’intégration.
+2. Après un nouveau push, vérifier la livraison dans GitHub puis ouvrir la console du build Jenkins sans le lancer manuellement.
+3. Vérifier que GitHub a déclenché le build et que la révision récupérée correspond au commit envoyé. Une livraison réussie seule ne prouve pas le déclenchement. Les étapes Minikube et TP7 sont désactivées par défaut.
+
 ## Soutenance de dix minutes
 
 1. Yousra (1 min) présente le besoin, le ticket Jira et la branche.
